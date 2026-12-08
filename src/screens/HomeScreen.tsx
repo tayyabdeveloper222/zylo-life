@@ -20,14 +20,9 @@ import HeroSlider from '../components/HeroSlider';
 import Icon from '../components/Icon';
 import { useCart } from '../cart/CartContext';
 
-/* ------------------------------ Theme ------------------------------ */
-const BG = '#ffffff';
-// const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const GOLD_TINT = 'rgba(239, 186, 93, 0.22)';
+import {
+  BG, GOLD, GOLD_TINT, INK, WHITE, MUTED,
+} from '../theme/colors';
 
 /* ------------------------------ Data ------------------------------- */
 const categories = [

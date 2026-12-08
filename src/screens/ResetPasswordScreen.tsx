@@ -16,12 +16,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from '../components/Icon';
 import { resetPassword } from '../api/authApi';
 
-const BG = '#FCF6E8';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
-const ERROR = '#B3261E';
+import {
+  BG, INK, WHITE, MUTED, LINE, ERROR
+} from '../theme/colors';
 
 const MIN_PASSWORD = 8;
 

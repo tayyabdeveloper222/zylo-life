@@ -14,15 +14,9 @@ import { ParamListBase, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../auth/AuthContext';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const GOLD_DARK = '#B8801F';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
-const GOLD_TINT = 'rgba(239, 186, 93, 0.22)';
-const ERROR = '#B3261E';
+import {
+  BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE, GOLD_TINT, ERROR,
+} from '../theme/colors';
 
 // A small padlock drawn with plain Views, so no icon package is needed.
 function LockIcon({ color = INK, size = 12 }: { color?: string; size?: number }) {

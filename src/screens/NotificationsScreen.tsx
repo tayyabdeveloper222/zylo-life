@@ -3,11 +3,9 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ProfileTopBar from '../components/ProfileTopBar';
 
-const BG = '#FCF6E8';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 type Pref = { key: string; title: string; sub: string };
 

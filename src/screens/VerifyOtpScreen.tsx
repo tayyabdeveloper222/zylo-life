@@ -17,13 +17,9 @@ import Icon from '../components/Icon';
 import { sendResetPasswordOtp, verifyResetPasswordOtp } from '../api/authApi';
 import { ApiError } from '../api/client';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
-const ERROR = '#B3261E';
+import {
+  BG, GOLD, INK, WHITE, MUTED, LINE, ERROR,
+} from '../theme/colors';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;

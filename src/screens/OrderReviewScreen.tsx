@@ -7,13 +7,9 @@ import { useCart } from '../cart/CartContext';
 import { SAVED_CARD } from '../cart/checkoutData';
 import { Order } from '../cart/orderTypes';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const GOLD_DARK = '#B8801F';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 

@@ -5,11 +5,9 @@ import { useAuth } from '../auth/AuthContext';
 import ProfileTopBar from '../components/ProfileTopBar';
 import PrimaryButton from '../components/PrimaryButton';
 
-const BG = '#FCF6E8';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 type Address = { id: string; label: string; isDefault?: boolean; lines: string[] };
 

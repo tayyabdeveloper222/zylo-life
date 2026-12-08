@@ -16,13 +16,9 @@ import {
 } from '../api/cartApi';
 import { ApiProduct, fetchShopProducts } from '../api/shopApi';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const GOLD_DARK = '#B8801F';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, GOLD_DARK, INK, WHITE, MUTED, LINE, PLACEHOLDER,
+} from '../theme/colors';
 
 const PRODUCT_IMG = require('../../assets/images/product.png');
 const THUMB_W = 78;

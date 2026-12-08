@@ -4,12 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ProfileTopBar from '../components/ProfileTopBar';
 import SegmentTabs from '../components/SegmentTabs';
 
-const BG = '#FCF6E8';
-const GOLD_DARK = '#B8801F';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, GOLD_DARK, INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 type Status = 'In Transit' | 'Preparing' | 'Delivered';
 type Order = { id: string; number: string; date: string; total: number; status: Status };

@@ -491,18 +491,11 @@ const MOCK_PRODUCTS: Record<string, Product> = {
 /* -------------------------------------------------------------------------- */
 /*  5. UI                                                                      */
 /* -------------------------------------------------------------------------- */
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const GOLD_STAR = '#E8A317';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#6F6A64';
-const LINE = '#EDE7DA';
-const PLACEHOLDER = '#D9D2C5';
-const GREEN = '#1B7F4B';
-const GREEN_TINT = '#DDF3E6';
-const RED = '#C2410C';
-const RED_TINT = '#FDE6DB';
+// const BG = '#FCF6E8';
+import {
+  BG, GOLD, GOLD_STAR, INK, WHITE, MUTED, LINE, PLACEHOLDER,
+  GREEN, GREEN_TINT, ERROR, RED_TINT,
+} from '../theme/colors';
 
 // Indian digit grouping: 56499 -> 56,499 and 1234567 -> 12,34,567
 function groupIndian(n: number): string {
@@ -926,7 +919,7 @@ function ProductContent({ product, onBack, onOpenProduct }: ContentProps) {
             onPress={() => setLiked(!liked)}
             accessibilityRole="button"
             accessibilityLabel={liked ? 'Remove from wishlist' : 'Add to wishlist'}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={17} color={liked ? RED : INK} />
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={17} color={liked ? ERROR : INK} />
           </Pressable>
 
           {pages.length > 1 ? (
@@ -1162,7 +1155,7 @@ function ProductContent({ product, onBack, onOpenProduct }: ContentProps) {
             </Pressable>
           </View>
           {deliveryMsg ? (
-            <Text style={[styles.deliveryResult, { color: deliveryMsg.ok ? GREEN : RED }]}>
+            <Text style={[styles.deliveryResult, { color: deliveryMsg.ok ? GREEN : ERROR }]}>
               {deliveryMsg.text}
             </Text>
           ) : null}
@@ -1308,7 +1301,7 @@ function ProductContent({ product, onBack, onOpenProduct }: ContentProps) {
 
       {bagMsg ? (
         <View style={[styles.msgBar, { backgroundColor: bagMsg.ok ? GREEN_TINT : RED_TINT }]}>
-          <Text style={[styles.msgText, { color: bagMsg.ok ? GREEN : RED }]}>{bagMsg.text}</Text>
+          <Text style={[styles.msgText, { color: bagMsg.ok ? GREEN : ERROR }]}>{bagMsg.text}</Text>
           {bagMsg.ok || !isLoggedIn ? (
             <Pressable
               hitSlop={8}
@@ -1326,7 +1319,7 @@ function ProductContent({ product, onBack, onOpenProduct }: ContentProps) {
           onPress={() => setLiked(!liked)}
           accessibilityRole="button"
           accessibilityLabel={liked ? 'Remove from wishlist' : 'Add to wishlist'}>
-          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={20} color={liked ? RED : INK} />
+          <Ionicons name={liked ? 'heart' : 'heart-outline'} size={20} color={liked ? ERROR : INK} />
         </Pressable>
         <Pressable
           disabled={adding}
@@ -1546,8 +1539,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     marginTop: 8,
   },
-  stockDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: RED, marginRight: 5 },
-  lowStock: { fontSize: 10, fontWeight: '700', color: RED },
+  stockDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ERROR, marginRight: 5 },
+  lowStock: { fontSize: 10, fontWeight: '700', color: ERROR },
   sizeRow: { flexDirection: 'row', marginTop: 12 },
   sizeBtn: {
     flex: 1,
