@@ -19,14 +19,14 @@ export type Courier = {
 
 // TODO: load the user's saved addresses from the API.
 export const ADDRESSES: Address[] = [
-  { id: 'a1', label: 'HOME ATELIER', name: 'Camille Laurent', line1: '428 Rue Saint-Honoré, Apt 4B', line2: '75001 Paris, France', isDefault: true },
-  { id: 'a2', label: 'STUDIO', name: 'Camille Laurent', line1: '12 Rue de Rivoli, 3rd Floor', line2: '75004 Paris, France' },
+  { id: 'a1', label: 'HOME', name: 'Zylo Member', line1: '24 MG Road, Sector 14', line2: 'Gurugram, Haryana 122001, India', isDefault: true },
+  { id: 'a2', label: 'STUDIO', name: 'Zylo Member', line1: '12 Connaught Place, 3rd Floor', line2: 'New Delhi 110001, India' },
 ];
 
 // TODO: load shipping options from the API.
 export const COURIERS: Courier[] = [
   { id: 'standard', name: 'Standard Express', eta: '2–3 days', minDays: 2, maxDays: 3, note: '2–3 business days • Carbon-neutral', price: 0 },
-  { id: 'express', name: 'Express Courier', eta: 'next day', minDays: 1, maxDays: 1, note: 'Next day guaranteed dispatch', price: 15 },
+  { id: 'express', name: 'Express Courier', eta: 'next day', minDays: 1, maxDays: 1, note: 'Next day guaranteed dispatch', price: 150 },
 ];
 
 // TODO: from the logged-in user.

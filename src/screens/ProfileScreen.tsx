@@ -8,13 +8,9 @@ import Icon from '../components/Icon';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
-const RED = '#D6334A';
+import {
+  BG, GOLD, INK, WHITE, MUTED, LINE, RED,
+} from '../theme/colors';
 
 type Row = { key: string; label: string; icon: React.ComponentProps<typeof Icon>['name']; badge?: string };
 

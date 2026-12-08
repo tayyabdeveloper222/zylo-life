@@ -23,13 +23,9 @@ import { useCart } from '../cart/CartContext';
 import Icon from '../components/Icon';
 import { ApiProduct, fetchShopProducts } from '../api/shopApi';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const GOLD_DARK = '#B8801F';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 /* ------------------------------------------------------------------ */
 /* Data: products come from the API, mapped to Item in ONE place below  */

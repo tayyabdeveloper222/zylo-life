@@ -4,22 +4,37 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ParamListBase, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCart } from '../cart/CartContext';
-import { ADDRESSES, COURIERS, CONTACT } from '../cart/checkoutData';
+import { useAuth } from '../auth/AuthContext';
+import { useServerCart } from '../cart/serverCart';
+import { ADDRESSES, COURIERS } from '../cart/checkoutData';
 
-const BG = '#FCF6E8';
-const GOLD = '#EFBA5D';
-const INK = '#000000';
-const WHITE = '#FFFFFF';
-const MUTED = '#8A8580';
-const LINE = '#EDE7DA';
+import {
+  BG,INK, WHITE, MUTED, LINE,
+} from '../theme/colors';
 
 const STEPS = ['SHIPPING', 'PAYMENT', 'REVIEW'];
-const money = (n: number) => `$${n.toFixed(2)}`;
+// Rs. 12,34,567 (Indian digit grouping); paise only when the amount has them.
+const money = (n: number) => {
+  const fixed = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const [whole, paise] = fixed.split('.');
+  const grouped =
+    whole.length <= 3
+      ? whole
+      : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${whole.slice(-3)}`;
+  return `Rs. ${grouped}${paise ? `.${paise}` : ''}`;
+};
 
 export default function CheckoutScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
 
-  const { count, subtotal, discount, total, address, courier, setAddressId, setCourierId } = useCart();
+  // Address and courier choices are still the built-in samples (no API yet).
+  const { discountPct, address, courier, setAddressId, setCourierId } = useCart();
+  const { user, accessToken } = useAuth();
+  // The bag comes from the server, the same data as the Cart page.
+  const { count, subtotal, loading, error, reload } = useServerCart(accessToken);
+  const discount = Math.round(((subtotal * discountPct) / 100) * 100) / 100;
+  const total = subtotal - discount + courier.price;
+  const owner = user?.name?.trim() || 'Zylo Member';
   const addressId = address.id;
   const courierId = courier.id;
 
@@ -31,7 +46,10 @@ export default function CheckoutScreen() {
     }
   };
 
-  const next = () => navigation.navigate('Payment');
+  const canContinue = !loading && !error && count > 0;
+  const next = () => {
+    if (canContinue) navigation.navigate('Payment');
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -81,8 +99,8 @@ export default function CheckoutScreen() {
           <View style={styles.contactBody}>
             <Text style={styles.kicker}>CONTACT</Text>
             <Text style={styles.contactLine}>
-              {CONTACT.email}
-              <Text style={styles.contactPhone}>   •   {CONTACT.phone}</Text>
+              {user?.email ?? ''}
+              {user?.phone ? <Text style={styles.contactPhone}>   •   {user.phone}</Text> : null}
             </Text>
           </View>
           {/* TODO: edit contact details */}
@@ -121,7 +139,7 @@ export default function CheckoutScreen() {
                   <Text style={styles.pencil}>✎</Text>
                 </Pressable>
               </View>
-              <Text style={styles.addrName}>{a.name}</Text>
+              <Text style={styles.addrName}>{owner}</Text>
               <Text style={styles.addrLine}>{a.line1}</Text>
               <Text style={styles.addrLine}>{a.line2}</Text>
             </Pressable>
@@ -163,12 +181,24 @@ export default function CheckoutScreen() {
             {discount > 0 ? (
               <Text style={styles.oldTotal}>{money(subtotal + courier.price)}</Text>
             ) : null}
-            <Text style={styles.total}>{money(total)}</Text>
+            <Text style={styles.total}>{loading ? '…' : money(total)}</Text>
           </View>
         </View>
+        {error ? (
+          <Pressable onPress={reload} hitSlop={8}>
+            <Text style={styles.errorText}>{error} Tap to retry.</Text>
+          </Pressable>
+        ) : null}
+        {!loading && !error && count === 0 ? (
+          <Text style={styles.errorText}>Your bag is empty.</Text>
+        ) : null}
         <Pressable
           onPress={next}
-          style={({ pressed }) => [styles.continueBtn, pressed && styles.pressed]}>
+          disabled={!canContinue}
+          style={({ pressed }) => [
+            styles.continueBtn,
+            (pressed || !canContinue) && styles.pressed,
+          ]}>
           <Text style={styles.continueText}>CONTINUE TO PAYMENT  →</Text>
         </Pressable>
       </View>
@@ -357,6 +387,7 @@ const styles = StyleSheet.create({
   barRight: { flexDirection: 'row', alignItems: 'baseline' },
   oldTotal: { fontSize: 8, color: MUTED, textDecorationLine: 'line-through', marginRight: 6 },
   total: { fontSize: 18, fontWeight: '800', color: INK },
+  errorText: { fontSize: 9, color: '#B3261E', textAlign: 'center', marginBottom: 8 },
   continueBtn: {
     height: 48,
     borderRadius: 12,
