@@ -1,20 +1,34 @@
+import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import SplashScreen from './src/screens/SplashScreen';
+import RootStack from './src/navigation/RootStack';
+import { CartProvider } from './src/cart/CartContext';
+import { AuthProvider } from './src/auth/AuthContext';
 
 export default function App() {
+  const [showHome, setShowHome] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowHome(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <StatusBar style="dark"/>
+      {showHome ? (
+        <AuthProvider>
+          <CartProvider>
+            <NavigationContainer>
+              <RootStack />
+            </NavigationContainer>
+          </CartProvider>
+        </AuthProvider>
+      ) : (
+        <SplashScreen onEnter={() => setShowHome(true)} />
+      )}
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
