@@ -15,6 +15,7 @@ import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { RootStackParamList } from '../navigation/RootStack';
 import Icon from '../components/Icon';
 import { useCart } from '../cart/CartContext';
+import MainTopBar from '../components/MainTopBar';
 
 import {
   BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE,
@@ -176,23 +177,8 @@ export default function WishlistScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Top bar */}
-      <View style={styles.topBar}>
-        <Text style={styles.logo}>ZYLO LIFE</Text>
-        <View style={styles.topIcons}>
-          <Pressable onPress={() => goToTab('Cart')} hitSlop={10} style={styles.iconBtn}>
-            <Icon name="shopping-bag" size={22} color={INK} />
-            {count > 0 ? (
-              <View style={styles.bagBadge}>
-                <Text style={styles.bagBadgeText}>{count}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-          <Pressable onPress={() => goToTab('Account')} hitSlop={10} style={styles.topAvatar}>
-            <Icon name="user" size={15} color={WHITE} />
-          </Pressable>
-        </View>
-      </View>
+      {/* Main Top bar */}
+      <MainTopBar />
 
       <FlatList
         data={visible}

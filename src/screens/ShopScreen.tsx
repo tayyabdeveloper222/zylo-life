@@ -16,10 +16,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, NavigationProp, ParamListBase } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, NavigationProp, ParamListBase } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { RootStackParamList } from '../navigation/RootStack';
-import { useCart } from '../cart/CartContext';
+import { useAuth } from '../auth/AuthContext';
+import { countCartItems } from '../api/cartApi';
 import Icon from '../components/Icon';
 import { ApiProduct, fetchShopProducts } from '../api/shopApi';
 
@@ -541,9 +542,47 @@ function GenderSheet({
 /* Top bar (logo + wishlist, bag, account)                             */
 /* ------------------------------------------------------------------ */
 
+// Pulls the first number out of the "Count Cart Items" answer ({count: 3}, 3, {total: 3} ...).
+const numberFrom = (data: unknown): number => {
+  if (typeof data === 'number') return data;
+  if (typeof data === 'string' && data.trim() !== '' && !Number.isNaN(Number(data))) return Number(data);
+  if (data && typeof data === 'object') {
+    for (const v of Object.values(data as Record<string, unknown>)) {
+      const n = numberFrom(v);
+      if (n > 0) return n;
+    }
+  }
+  return 0;
+};
+
 function TopBar({ title, subtitle }: { title: string; subtitle: string }) {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const { count } = useCart();
+  const { accessToken } = useAuth();
+  const [count, setCount] = useState(0);
+
+  const goToTab = (screen: string) => navigation.navigate('Tabs', { screen } as never);
+
+  // Same bag count as the main top bar: the real one from the server.
+  useFocusEffect(
+    useCallback(() => {
+      if (!accessToken) {
+        setCount(0);
+        return undefined;
+      }
+      let alive = true;
+      countCartItems(accessToken)
+        .then(data => {
+          if (alive) setCount(numberFrom(data));
+        })
+        .catch(() => {
+          // The bar still works without the number.
+        });
+      return () => {
+        alive = false;
+      };
+    }, [accessToken]),
+  );
+
   return (
     <View style={styles.topBar}>
       <Pressable
@@ -561,10 +600,10 @@ function TopBar({ title, subtitle }: { title: string; subtitle: string }) {
         <Text style={styles.topSub}>{subtitle}</Text>
       </View>
       <View style={styles.topIcons}>
-        <Pressable onPress={() => navigation.navigate('Wishlist')} hitSlop={8} style={styles.topBtn}>
+        <Pressable onPress={() => goToTab('Wishlist')} hitSlop={10} style={styles.topBtn}>
           <Icon name="heart" size={22} color={INK} />
         </Pressable>
-        <Pressable onPress={() => navigation.navigate('Cart')} hitSlop={8} style={styles.topBtn}>
+        <Pressable onPress={() => goToTab('Cart')} hitSlop={10} style={styles.topBtn}>
           <Icon name="shopping-bag" size={22} color={INK} />
           {count > 0 ? (
             <View style={styles.bagBadge}>
@@ -572,7 +611,7 @@ function TopBar({ title, subtitle }: { title: string; subtitle: string }) {
             </View>
           ) : null}
         </Pressable>
-        <Pressable onPress={() => navigation.navigate('Account')} hitSlop={8} style={styles.topAvatar}>
+        <Pressable onPress={() => goToTab('Account')} hitSlop={10} style={styles.topAvatar}>
           <Icon name="user" size={15} color={WHITE} />
         </Pressable>
       </View>

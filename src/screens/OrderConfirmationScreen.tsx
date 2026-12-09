@@ -5,9 +5,12 @@ import { ParamListBase, RouteProp, useNavigation, useRoute } from '@react-naviga
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/RootStack';
 
-import {
-  BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE,
-} from '../theme/colors';
+import { GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE } from '../theme/colors';
+
+const BG = '#FFFFFF';
+const PRODUCT_IMG = require('../../assets/images/product.png');
+const THUMB_W = 60;
+const THUMB_H = 52;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortDate = (ms: number) => {
@@ -18,7 +21,16 @@ const longDate = (ms: number) => {
   const d = new Date(ms);
   return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`.toUpperCase();
 };
-const money = (n: number) => `$${n.toFixed(2)}`;
+// Rs. 12,34,567 (Indian digit grouping); paise only when the amount has them.
+const money = (n: number) => {
+  const fixed = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const [whole, paise] = fixed.split('.');
+  const grouped =
+    whole.length <= 3
+      ? whole
+      : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${whole.slice(-3)}`;
+  return `Rs. ${grouped}${paise ? `.${paise}` : ''}`;
+};
 
 export default function OrderConfirmationScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
@@ -31,9 +43,7 @@ export default function OrderConfirmationScreen() {
   const goHome = () => navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] });
   const keepShopping = () =>
     navigation.reset({ index: 0, routes: [{ name: 'Tabs', params: { screen: 'Shop' } }] });
-  const track = () => {
-    // TODO: open the shipment tracking screen with order.reference.
-  };
+  const track = () => navigation.navigate('OrderTracking', { order });
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -43,7 +53,7 @@ export default function OrderConfirmationScreen() {
           <Text style={styles.backText}>‹</Text>
         </Pressable>
         <View style={styles.headerTitle}>
-          <Text style={styles.title}>ORDER REVIEW</Text>
+          <Text style={styles.title}>ORDER CONFIRMED</Text>
           <Text style={styles.titleSub}>ZYLO LIFE</Text>
         </View>
         <View style={styles.secure}>
@@ -106,18 +116,25 @@ export default function OrderConfirmationScreen() {
             <Text style={styles.date}>{longDate(order.placedAt)}</Text>
           </View>
 
-          {order.items.map(item => (
-            <View key={item.id} style={styles.itemRow}>
+          {order.items.map((item, i) => (
+            <View key={`${item.id || 'row'}-${i}`} style={styles.itemRow}>
               <View style={[styles.thumb, { backgroundColor: item.tint }]}>
-                {item.image ? <Image source={{ uri: item.image }} style={styles.thumbImg} /> : null}
+                <Image
+                  source={item.image ? { uri: item.image } : PRODUCT_IMG}
+                  style={styles.thumbImg}
+                  resizeMode="cover"
+                />
               </View>
               <View style={styles.itemBody}>
                 <Text style={styles.itemName} numberOfLines={1}>
                   {item.name}
                 </Text>
-                <Text style={styles.itemDetail}>
-                  {item.color} • {item.size} • Qty {String(item.qty).padStart(2, '0')}
-                </Text>
+                <View style={styles.detailRow}>
+                  {item.color ? <View style={[styles.swatch, { backgroundColor: item.color }]} /> : null}
+                  <Text style={styles.itemDetail}>
+                    {item.size ? `Size ${item.size} • ` : ''}Qty {String(item.qty).padStart(2, '0')}
+                  </Text>
+                </View>
               </View>
               <Text style={styles.itemPrice}>{money(item.price * item.qty)}</Text>
             </View>
@@ -126,7 +143,7 @@ export default function OrderConfirmationScreen() {
           <View style={styles.divider} />
           <View style={styles.paidRow}>
             <View>
-              <Text style={styles.kicker}>TOTAL PAID</Text>
+              <Text style={styles.kicker}>{order.paymentLabel === 'Cash on Delivery' ? 'TOTAL TO PAY ON DELIVERY' : 'TOTAL PAID'}</Text>
               <Text style={styles.paidWith}>▬  {order.paymentLabel}</Text>
             </View>
             <Text style={styles.paidTotal}>{money(order.total)}</Text>
@@ -267,11 +284,13 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: INK },
   date: { fontSize: 7, letterSpacing: 0.8, color: MUTED },
   itemRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  thumb: { width: 60, height: 52, borderRadius: 6, overflow: 'hidden' },
-  thumbImg: { width: '100%', height: '100%' },
+  thumb: { width: THUMB_W, height: THUMB_H, borderRadius: 6, overflow: 'hidden' },
+  thumbImg: { position: 'absolute', top: 0, left: 0, width: THUMB_W, height: THUMB_H },
   itemBody: { flex: 1, marginLeft: 12, paddingRight: 8 },
   itemName: { fontSize: 11, fontWeight: '800', color: INK },
-  itemDetail: { fontSize: 8, lineHeight: 13, color: MUTED, marginTop: 3 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', marginTop: 3 },
+  swatch: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: LINE, marginRight: 5 },
+  itemDetail: { fontSize: 8, lineHeight: 13, color: MUTED },
   itemPrice: { fontSize: 12, fontWeight: '800', color: INK },
   paidRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   paidWith: { fontSize: 9, color: MUTED, marginTop: 5 },

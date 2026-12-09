@@ -12,7 +12,7 @@ export type CartItem = {
   tint: string;
 };
 
-export type PaymentMethod = 'card' | 'apple' | 'klarna';
+export type PaymentMethod = 'card' | 'cod' | 'apple' | 'klarna';
 
 // TODO: replace with the cart API response (or start empty and add from Shop / Detail).
 const INITIAL_ITEMS: CartItem[] = [

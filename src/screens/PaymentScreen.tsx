@@ -4,20 +4,42 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ParamListBase, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCart } from '../cart/CartContext';
+import { useAuth } from '../auth/AuthContext';
+import { useServerCart } from '../cart/serverCart';
 import { SAVED_CARD } from '../cart/checkoutData';
 
-
-import {
-  BG, GOLD_DARK, INK, WHITE, MUTED, LINE, ERROR
-} from '../theme/colors';
+const BG = '#FFFFFF';
+const GOLD = '#EFBA5D';
+const GOLD_DARK = '#B8801F';
+const INK = '#000000';
+const WHITE = '#FFFFFF';
+const MUTED = '#8A8580';
+const LINE = '#EDE7DA';
+const ERROR = '#B3261E';
 
 const STEPS = ['SHIPPING', 'PAYMENT', 'REVIEW'];
-const money = (n: number) => `$${n.toFixed(2)}`;
+// Rs. 12,34,567 (Indian digit grouping); paise only when the amount has them.
+const money = (n: number) => {
+  const fixed = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const [whole, paise] = fixed.split('.');
+  const grouped =
+    whole.length <= 3
+      ? whole
+      : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${whole.slice(-3)}`;
+  return `Rs. ${grouped}${paise ? `.${paise}` : ''}`;
+};
 
 export default function PaymentScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
 
-  const { count, total, address, method, setMethod, applyVoucher } = useCart();
+  const { discountPct, address, courier, method, setMethod, applyVoucher } = useCart();
+  const { user, accessToken } = useAuth();
+  // The bag comes from the server, the same data as the Cart and Checkout pages.
+  const { count, subtotal, loading, error, reload } = useServerCart(accessToken);
+  const discount = Math.round(((subtotal * discountPct) / 100) * 100) / 100;
+  const total = subtotal - discount + courier.price;
+  const owner = user?.name?.trim() || 'Zylo Member';
+  const canContinue = !loading && !error && count > 0;
   const [cvv, setCvv] = useState('');
   const [sameBilling, setSameBilling] = useState(true);
   const [promo, setPromo] = useState('');
@@ -34,6 +56,9 @@ export default function PaymentScreen() {
   };
 
   const review = () => {
+    if (!canContinue) {
+      return;
+    }
     setSubmitted(true);
     if (method === 'card' && cvv.length < 3) {
       return;
@@ -149,7 +174,7 @@ export default function PaymentScreen() {
               <View style={styles.cardBody}>
                 <Text style={styles.cardBrand}>{SAVED_CARD.brand}</Text>
                 <Text style={styles.cardHolder}>
-                  {SAVED_CARD.holder} · Exp {SAVED_CARD.exp}
+                  {owner} · Exp {SAVED_CARD.exp}
                 </Text>
               </View>
               <View style={styles.cardRight}>
@@ -171,36 +196,17 @@ export default function PaymentScreen() {
           {method === 'card' && cvvError ? <Text style={styles.errorText}>{cvvError}</Text> : null}
         </Pressable>
 
-        {/* Apple Pay */}
+        {/* Cash on delivery */}
         <Pressable
-          onPress={() => setMethod('apple')}
-          style={[styles.option, method === 'apple' && styles.optionOn]}>
+          onPress={() => setMethod('cod')}
+          style={[styles.option, method === 'cod' && styles.optionOn]}>
           <View style={styles.optionRow}>
-            <Radio on={method === 'apple'} />
+            <Radio on={method === 'cod'} />
             <View style={styles.optionBody}>
-              <Text style={styles.optionTitle}>APPLE PAY</Text>
-              <Text style={styles.optionSub}>Authorize with Face ID</Text>
+              <Text style={styles.optionTitle}>CASH ON DELIVERY</Text>
+              <Text style={styles.optionSub}>Pay in cash when your order arrives</Text>
             </View>
-            <Text style={styles.sideGlyph}>☺</Text>
-          </View>
-        </Pressable>
-
-        {/* Klarna */}
-        <Pressable
-          onPress={() => setMethod('klarna')}
-          style={[styles.option, method === 'klarna' && styles.optionOn]}>
-          <View style={styles.optionRow}>
-            <Radio on={method === 'klarna'} />
-            <View style={styles.optionBody}>
-              <View style={styles.klarnaTitleRow}>
-                <Text style={styles.optionTitle}>KLARNA</Text>
-                <View style={styles.apr}>
-                  <Text style={styles.aprText}>0% APR</Text>
-                </View>
-              </View>
-              <Text style={styles.optionSub}>4 payments of {money(total / 4)}</Text>
-            </View>
-            <Text style={styles.sideGlyph}>▦</Text>
+            <Text style={styles.sideGlyph}>₹</Text>
           </View>
         </Pressable>
 
@@ -212,7 +218,7 @@ export default function PaymentScreen() {
           <View style={styles.billingBody}>
             <Text style={styles.billingTitle}>Billing address matches shipping address</Text>
             <Text style={styles.billingSub}>
-              {address.name} • {address.line1}, {address.line2}
+              {owner} • {address.line1}, {address.line2}
             </Text>
           </View>
         </Pressable>
@@ -252,11 +258,20 @@ export default function PaymentScreen() {
       <View style={styles.bar}>
         <View>
           <Text style={styles.barLabel}>TOTAL ({count} {count === 1 ? 'ITEM' : 'ITEMS'})</Text>
-          <Text style={styles.barTotal}>{money(total)}</Text>
+          <Text style={styles.barTotal}>{loading ? '…' : money(total)}</Text>
+          {error ? (
+            <Pressable onPress={reload} hitSlop={8}>
+              <Text style={styles.barError}>Could not load your bag. Tap to retry.</Text>
+            </Pressable>
+          ) : null}
         </View>
         <Pressable
           onPress={review}
-          style={({ pressed }) => [styles.reviewBtn, pressed && styles.pressed]}>
+          disabled={!canContinue}
+          style={({ pressed }) => [
+            styles.reviewBtn,
+            (pressed || !canContinue) && styles.pressed,
+          ]}>
           <Text style={styles.reviewText}>REVIEW ORDER  →</Text>
         </Pressable>
       </View>
@@ -494,6 +509,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   barLabel: { fontSize: 7, letterSpacing: 1, color: MUTED },
+  barError: { fontSize: 8, color: ERROR, marginTop: 2 },
   barTotal: { fontSize: 18, fontWeight: '800', color: INK, marginTop: 2 },
   reviewBtn: {
     flex: 1,

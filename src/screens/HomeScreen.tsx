@@ -19,6 +19,7 @@ import type { RootStackParamList } from '../navigation/RootStack';
 import HeroSlider from '../components/HeroSlider';
 import Icon from '../components/Icon';
 import { useCart } from '../cart/CartContext';
+import MainTopBar from '../components/MainTopBar';
 
 import {
   BG, GOLD, GOLD_TINT, INK, WHITE, MUTED,
@@ -151,41 +152,8 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.logo}>ZYLO LIFE</Text>
-          <View style={styles.headerIcons}>
-            <Pressable
-              hitSlop={10}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Wishlist"
-              onPress={() => goToTab('Wishlist')}>
-              <Icon name="heart" size={22} color={INK} />
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Shopping bag"
-              onPress={() => goToTab('Cart')}>
-              <Icon name="shopping-bag" size={22} color={INK} />
-              {count > 0 ? (
-                <View style={styles.bagBadge}>
-                  <Text style={styles.bagBadgeText}>{count}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-            <Pressable
-              hitSlop={10}
-              style={styles.avatar}
-              accessibilityRole="button"
-              accessibilityLabel="Profile"
-              onPress={() => goToTab('Account')}>
-              <Icon name="user" size={15} color={WHITE} />
-            </Pressable>
-          </View>
-        </View>
+        {/* Main Topbar */}
+        <MainTopBar />
 
         {/* Search bar */}
         <View style={styles.searchWrap}>
