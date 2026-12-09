@@ -18,6 +18,7 @@ import ShippingAddressesScreen from '../screens/ShippingAddressesScreen';
 import PaymentMethodsScreen from '../screens/PaymentMethodsScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
 import HelpSupportScreen from '../screens/HelpSupportScreen';
+import OrderTrackingScreen from '../screens/OrderTrackingScreen';
 import { Order } from '../cart/orderTypes';
 
 export type RootStackParamList = {
@@ -29,6 +30,7 @@ export type RootStackParamList = {
   Payment: undefined;
   OrderReview: undefined;
   OrderConfirmation: { order: Order };
+  OrderTracking: { order: Order };
 
   // Reset-password flow (3 steps)
   ForgotPassword: { email?: string } | undefined;
@@ -75,6 +77,7 @@ export default function RootStack() {
         component={OrderConfirmationScreen}
         options={{ gestureEnabled: false, animation: 'fade' }} // no swipe back into payment
       />
+      <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
 
       {/* Reset-password flow: no tab bar */}
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

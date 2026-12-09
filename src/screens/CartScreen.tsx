@@ -7,6 +7,7 @@ import { useCart } from '../cart/CartContext';
 import Icon from '../components/Icon';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
+import MainTopBar from '../components/MainTopBar';
 import {
   clearCart as clearCartApi,
   countCartItems,
@@ -247,26 +248,8 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Top bar */}
-      <View style={styles.topBar}>
-        <Text style={styles.logo}>ZYLO LIFE</Text>
-        <View style={styles.topIcons}>
-          <Pressable onPress={() => goToTab('Wishlist')} hitSlop={10} style={styles.iconBtn}>
-            <Icon name="heart" size={22} color={INK} />
-          </Pressable>
-          <Pressable onPress={() => goToTab('Cart')} hitSlop={10} style={styles.iconBtn}>
-            <Icon name="shopping-bag" size={22} color={INK} />
-            {count > 0 ? (
-              <View style={styles.bagBadge}>
-                <Text style={styles.bagBadgeText}>{count}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-          <Pressable onPress={() => goToTab('Account')} hitSlop={10} style={styles.topAvatar}>
-            <Icon name="user" size={15} color={WHITE} />
-          </Pressable>
-        </View>
-      </View>
+      {/* Main Top bar */}
+      <MainTopBar />
 
       {!isLoggedIn ? (
         <View style={styles.emptyBox}>

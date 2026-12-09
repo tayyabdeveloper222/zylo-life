@@ -7,6 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from '../components/Icon';
 import { useAuth } from '../auth/AuthContext';
 import { useCart } from '../cart/CartContext';
+import MainTopBar from '../components/MainTopBar';
 
 import {
   BG, GOLD, INK, WHITE, MUTED, LINE, RED,
@@ -63,36 +64,8 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Top bar */}
-      <View style={styles.topBar}>
-        <Text style={styles.logo}>ZYLO LIFE</Text>
-        <View style={styles.topIcons}>
-          <Pressable
-            hitSlop={10}
-            style={styles.iconBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Wishlist"
-            onPress={() => navigation.navigate('Wishlist')}>
-            <Icon name="heart" size={22} color={INK} />
-          </Pressable>
-          <Pressable
-            hitSlop={10}
-            style={styles.iconBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Shopping bag"
-            onPress={() => navigation.navigate('Cart')}>
-            <Icon name="shopping-bag" size={22} color={INK} />
-            {count > 0 ? (
-              <View style={styles.countBadge}>
-                <Text style={styles.countText}>{count}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-          <View style={styles.topAvatar}>
-            <Icon name="user" size={15} color={WHITE} />
-          </View>
-        </View>
-      </View>
+      {/*Main Top bar */}
+      <MainTopBar />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {/* Identity */}

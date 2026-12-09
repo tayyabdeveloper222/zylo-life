@@ -4,21 +4,44 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ParamListBase, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCart } from '../cart/CartContext';
+import { useAuth } from '../auth/AuthContext';
+import { useServerCart } from '../cart/serverCart';
+import { deleteCartItem } from '../api/cartApi';
 import { SAVED_CARD } from '../cart/checkoutData';
 import { Order } from '../cart/orderTypes';
 
-import {
-  BG, GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE,
-} from '../theme/colors';
+import { GOLD, GOLD_DARK, INK, WHITE, MUTED, LINE } from '../theme/colors';
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+const BG = '#FFFFFF';
+const PRODUCT_IMG = require('../../assets/images/product.png');
+const THUMB_W = 46;
+const THUMB_H = 56;
+const NO_IMAGE_TINT = '#E4DDD0';
+
+// Rs. 12,34,567 (Indian digit grouping); paise only when the amount has them.
+const money = (n: number) => {
+  const fixed = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const [whole, paise] = fixed.split('.');
+  const grouped =
+    whole.length <= 3
+      ? whole
+      : `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${whole.slice(-3)}`;
+  return `Rs. ${grouped}${paise ? `.${paise}` : ''}`;
+};
 
 export default function OrderReviewScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const [busy, setBusy] = useState(false);
 
-  const { items, subtotal, discountPct, discount, total, address, courier, method, clearCart } =
-    useCart();
+  // Address, courier and payment choice come from the earlier steps; the bag itself
+  // comes from the server, the same data as the Cart, Checkout and Payment pages.
+  const { discountPct, address, courier, method, clearCart } = useCart();
+  const { user, accessToken } = useAuth();
+  const { lines: items, subtotal, loading, error, reload } = useServerCart(accessToken);
+  const discount = Math.round(((subtotal * discountPct) / 100) * 100) / 100;
+  const total = subtotal - discount + courier.price;
+  const owner = user?.name?.trim() || 'Zylo Member';
+  const canPlace = !loading && !error && items.length > 0;
 
   const goBack = () => {
     if (navigation.canGoBack()) {
@@ -27,11 +50,30 @@ export default function OrderReviewScreen() {
   };
 
   const placeOrder = async () => {
+    if (!canPlace) {
+      return;
+    }
     setBusy(true);
     try {
-      // TODO: send the order + payment token to your API and use its response
-      // (real order reference, dates) for the confirmation screen.
+      // TODO: send the order to the create-order API and use its response (real order
+      // reference, dates) for the confirmation screen. Until then the order itself is
+      // simulated.
       await new Promise<void>(resolve => setTimeout(resolve, 800));
+
+      // Remove the ordered products from the server bag. Best effort: if one delete
+      // fails the order still goes through (the item just stays in the bag).
+      if (accessToken) {
+        const results = await Promise.allSettled(
+          items.filter(i => i.id).map(i => deleteCartItem(i.id, accessToken)),
+        );
+        if (__DEV__) {
+          results.forEach(r => {
+            if (r.status === 'rejected') {
+              console.log('deleteCartItem failed:', r.reason);
+            }
+          });
+        }
+      }
 
       const DAY = 24 * 60 * 60 * 1000;
       const now = Date.now();
@@ -39,15 +81,24 @@ export default function OrderReviewScreen() {
       const order: Order = {
         reference: `ZY-${String(now).slice(-6)}`,
         placedAt: now,
-        items: items.map(i => ({ ...i })),
+        items: items.map(i => ({
+          id: i.id,
+          name: i.name,
+          color: i.color,
+          size: i.size,
+          qty: i.qty,
+          price: i.price,
+          image: i.image,
+          tint: NO_IMAGE_TINT,
+        })),
         total,
         courierName: courier.name,
         shippingPrice: courier.price,
         deliveryFrom: now + courier.minDays * DAY,
         deliveryTo: now + courier.maxDays * DAY,
         paymentLabel:
-          method === 'card' ? `${brand} • • ${SAVED_CARD.last4}` : method === 'apple' ? 'Apple Pay' : 'Klarna',
-        address: { name: address.name, line1: address.line1, line2: address.line2 },
+          method === 'card' ? `${brand} • • ${SAVED_CARD.last4}` : 'Cash on Delivery',
+        address: { name: owner, line1: address.line1, line2: address.line2 },
       };
 
       clearCart();
@@ -119,18 +170,35 @@ export default function OrderReviewScreen() {
             </Pressable>
           </View>
 
+          {loading && items.length === 0 ? <Text style={styles.stateText}>Loading your bag…</Text> : null}
+          {error ? (
+            <Pressable onPress={reload} hitSlop={8}>
+              <Text style={styles.errorText}>{error} Tap to retry.</Text>
+            </Pressable>
+          ) : null}
+          {!loading && !error && items.length === 0 ? (
+            <Text style={styles.stateText}>Your bag is empty.</Text>
+          ) : null}
+
           {items.map((item, i) => (
-            <View key={item.id} style={[styles.itemRow, i > 0 && styles.itemDivider]}>
-              <View style={[styles.thumb, { backgroundColor: item.tint }]}>
-                {item.image ? <Image source={{ uri: item.image }} style={styles.thumbImg} /> : null}
+            <View key={`${item.id || 'row'}-${i}`} style={[styles.itemRow, i > 0 && styles.itemDivider]}>
+              <View style={[styles.thumb, { backgroundColor: NO_IMAGE_TINT }]}>
+                <Image
+                  source={item.image ? { uri: item.image } : PRODUCT_IMG}
+                  style={styles.thumbImg}
+                  resizeMode="cover"
+                />
               </View>
               <View style={styles.itemBody}>
                 <Text style={styles.itemName} numberOfLines={1}>
                   {item.name}
                 </Text>
-                <Text style={styles.itemDetail}>
-                  {item.color} • {item.size} • Qty {item.qty}
-                </Text>
+                <View style={styles.detailRow}>
+                  {item.color ? <View style={[styles.swatch, { backgroundColor: item.color }]} /> : null}
+                  <Text style={styles.itemDetail}>
+                    {item.size ? `Size ${item.size} • ` : ''}Qty {item.qty}
+                  </Text>
+                </View>
               </View>
               <Text style={styles.itemPrice}>{money(item.price * item.qty)}</Text>
             </View>
@@ -149,7 +217,7 @@ export default function OrderReviewScreen() {
           <View style={styles.twoCol}>
             <View style={styles.col}>
               <Text style={styles.colKicker}>DELIVERY</Text>
-              <Text style={styles.colMain}>{address.name}</Text>
+              <Text style={styles.colMain}>{owner}</Text>
               <Text style={styles.colSub} numberOfLines={2}>
                 {address.line1}, {address.line2}
               </Text>
@@ -174,15 +242,10 @@ export default function OrderReviewScreen() {
                     {SAVED_CARD.exp}
                   </Text>
                 </>
-              ) : method === 'apple' ? (
-                <>
-                  <Text style={styles.colMain}>Apple Pay</Text>
-                  <Text style={styles.colSub}>Authorize with Face ID</Text>
-                </>
               ) : (
                 <>
-                  <Text style={styles.colMain}>Klarna</Text>
-                  <Text style={styles.colSub}>4 payments of {money(total / 4)}</Text>
+                  <Text style={styles.colMain}>Cash on Delivery</Text>
+                  <Text style={styles.colSub}>Pay in cash when your order arrives</Text>
                 </>
               )}
               <Text style={styles.colSub}>All taxes included</Text>
@@ -217,7 +280,7 @@ export default function OrderReviewScreen() {
             </View>
             <View style={styles.totalRight}>
               <Text style={styles.totalValue}>{money(total)}</Text>
-              <Text style={styles.currency}>USD</Text>
+              <Text style={styles.currency}>INR</Text>
             </View>
           </View>
         </View>
@@ -232,11 +295,13 @@ export default function OrderReviewScreen() {
       {/* Sticky bar */}
       <View style={styles.bar}>
         <Pressable
-          disabled={busy}
+          disabled={busy || !canPlace}
           onPress={placeOrder}
-          style={({ pressed }) => [styles.placeBtn, (pressed || busy) && styles.pressed]}>
-          <Text style={styles.placeLeft}>▣  {busy ? 'PLACING ORDER…' : 'PLACE ORDER & PAY'}</Text>
-          <Text style={styles.placeRight}>{money(total)}  →</Text>
+          style={({ pressed }) => [styles.placeBtn, (pressed || busy || !canPlace) && styles.pressed]}>
+          <Text style={styles.placeLeft}>
+            ▣  {busy ? 'PLACING ORDER…' : method === 'cod' ? 'PLACE ORDER' : 'PLACE ORDER & PAY'}
+          </Text>
+          <Text style={styles.placeRight}>{loading ? '…' : money(total)}  →</Text>
         </Pressable>
         <View style={styles.trustRow}>
           <Text style={styles.trust}>▣ 256-Bit{'\n'}  Encrypted</Text>
@@ -310,11 +375,15 @@ const styles = StyleSheet.create({
 
   itemRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
   itemDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE },
-  thumb: { width: 46, height: 56, borderRadius: 6, overflow: 'hidden' },
-  thumbImg: { width: '100%', height: '100%' },
+  thumb: { width: THUMB_W, height: THUMB_H, borderRadius: 6, overflow: 'hidden' },
+  thumbImg: { position: 'absolute', top: 0, left: 0, width: THUMB_W, height: THUMB_H },
   itemBody: { flex: 1, marginLeft: 12, paddingRight: 8 },
   itemName: { fontSize: 11, fontWeight: '800', color: INK },
-  itemDetail: { fontSize: 9, lineHeight: 14, color: MUTED, marginTop: 4 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  swatch: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: LINE, marginRight: 6 },
+  itemDetail: { fontSize: 9, lineHeight: 14, color: MUTED },
+  stateText: { fontSize: 10, color: MUTED, textAlign: 'center', paddingVertical: 8 },
+  errorText: { fontSize: 10, color: '#B3261E', textAlign: 'center', paddingVertical: 8 },
   itemPrice: { fontSize: 13, fontWeight: '800', color: INK },
 
   twoCol: { flexDirection: 'row' },
